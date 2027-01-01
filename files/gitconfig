@@ -7,10 +7,10 @@
 	s = status -s
 
 	# Show the diff between the latest commit and the current state
-	d = !"git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
+	d = !"git diff-index --quiet HEAD -- || clear; git diff --patch-with-stat"
 
 	# Pull in remote changes for the current repository and all its submodules
-	p = !"git pull; git submodule foreach git pull origin master"
+	p = pull --recurse-submodules
 
 	# Clone a repository including all submodules
 	c = clone --recursive
@@ -19,7 +19,7 @@
 	ca = !git add -A && git commit -av
 
 	# Switch to a branch, creating it if necessary
-	go = "!f() { git checkout -b \"$1\" 2> /dev/null || git checkout \"$1\"; }; f"
+	go = "!f() { git switch \"$1\" 2> /dev/null || git switch -c \"$1\"; }; f"
 
 	# Show verbose output about tags, branches or remotes
 	tags = tag -l
@@ -35,9 +35,9 @@
 	# Interactive rebase with the given number of latest commits
 	reb = "!r() { git rebase -i HEAD~$1; }; r"
 
-	# Remove branches that have already been merged with master
-	# a.k.a. ‘delete merged’
-	dm = "!git branch --merged | grep -v '\\*' | xargs -n 1 git branch -d"
+	# Delete local branches that are merged into the current one, except main and
+	# master. a.k.a. ‘delete merged’
+	dm = "!git for-each-ref --format='%(refname:short)' --merged=HEAD refs/heads | grep -vxE \"main|master|$(git branch --show-current)\" | xargs -n 1 git branch -d"
 
 	# List contributors with number of commits
 	contributors = shortlog --summary --numbered
@@ -58,14 +58,44 @@
 	# [default] space-before-tab: looks for spaces before tabs at the beginning of a line
 	whitespace = space-before-tab,-indent-with-non-tab,trailing-space
 
-	# Make `git rebase` safer on OS X
-	# More info: <http://www.git-tower.com/blog/make-git-rebase-safe-on-osx/>
-	trustctime = false
-  editor = vim
+	editor = vim
+
+	# Show diffs with delta, or less on a machine that doesn't have it
+	pager = "if command -v delta >/dev/null 2>&1; then delta; else less; fi"
+
+[interactive]
+
+	diffFilter = "if command -v delta >/dev/null 2>&1; then delta --color-only; else cat; fi"
+
+[delta]
+
+	line-numbers = true
+	syntax-theme = Solarized (dark)
+
+	# Press n and N to move between files
+	navigate = true
+
+[init]
+
+	defaultBranch = main
 
 [commit]
-  template = ~/.gitmessage
-  gpgsign = true
+
+	template = ~/.gitmessage
+	gpgsign = true
+
+	# Show the full diff below the message while writing it
+	verbose = true
+
+[branch]
+
+	# Most recently used branches first
+	sort = -committerdate
+
+[fetch]
+
+	# Forget remote branches that have been deleted
+	prune = true
 
 [color]
 
@@ -93,64 +123,72 @@
 	untracked = cyan
 
 [credential]
-  helper = osxkeychain
+
+	helper = osxkeychain
 
 [diff]
 
 	# Detect copies as well as renames
 	renames = copies
+	algorithm = histogram
+	colorMoved = default
 
 [help]
 
-	# Automatically correct and execute mistyped commands
-	autocorrect = 1
+	# Suggest a fix for a mistyped command and ask before running it
+	autocorrect = prompt
 
 [merge]
 
 	# Include summaries of merged commits in newly created merge commit messages
 	log = true
 
+	# Show the common ancestor in conflicts
+	conflictStyle = zdiff3
+
 [push]
 
-	# Use the Git 1.x.x default to avoid errors on machines with old Git
-	# installations. To use `simple` instead, add this to your `~/.extra` file:
-	# `git config --global push.default simple`. See http://git.io/mMah-w.
-	default = matching
+	default = simple
 
-# URL shorthands
+	# `git push` on a new branch sets its upstream
+	autoSetupRemote = true
 
-[url "https://"]
-    insteadOf = git://
+# URL shorthands. GitHub no longer serves git://, so everything uses SSH.
 
 [url "git@github.com:"]
 
 	insteadOf = "gh:"
-	pushInsteadOf = "github:"
-	pushInsteadOf = "git://github.com/"
-
-[url "git://github.com/"]
-
 	insteadOf = "github:"
+	insteadOf = "git://github.com/"
 
 [url "git@gist.github.com:"]
 
 	insteadOf = "gst:"
-	pushInsteadOf = "gist:"
-	pushInsteadOf = "git://gist.github.com/"
-
-[url "git://gist.github.com/"]
-
 	insteadOf = "gist:"
+	insteadOf = "git://gist.github.com/"
 
 [user]
-  name = "Sam Dunne"
-  signingkey = 0x02E4FD6BF70083E7
+
+	name = "Sam Dunne"
+	signingkey = 7DB7FFBD6C14871D3B7B31049850D36872D5EA98
 
 [github]
-  user = "samdunne"
 
-[http]
-  cookiefile = ~/.gitcookies
+	user = "samdunne"
 
 [gpg]
-  program = gpg2
+
+	program = gpg
+
+[filter "lfs"]
+
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+
+# This repository is public, so the email address and anything else private goes
+# in ~/.gitconfig.local. Keep this last so that file wins.
+[include]
+
+	path = ~/.gitconfig.local

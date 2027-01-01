@@ -21,3 +21,6 @@ Thumbs.db
 
 # Linux trash folder which might appear on any partition or disk
 .Trash-*
+
+# Claude Code local settings
+**/.claude/settings.local.json

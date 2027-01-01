@@ -1,84 +1,76 @@
 #!/usr/bin/env bash
 
 # Create a new directory and enter it
-function md() {
-	mkdir -p "$@" && cd "$@" || exit
+md() {
+  mkdir -p "$1" && cd "$1" || return
 }
 
-# find shorthand
-function f() {
-	find . -name "$1"
+# Find files by name below the current directory
+f() {
+  find . -name "$1"
 }
 
-# Copy w/ progress
-function cp_p () {
-	rsync -WavP --human-readable --progress "$1" "$2"
+# Copy with progress
+cp_p() {
+  rsync -WavP --human-readable "$1" "$2"
 }
 
-function ssh-key() {
-	ssh-keygen -b 4096 -f ~/.ssh/id_rsa_"$1" -C sam@"$1"_4096
-}
-
-# take this repo and copy it to somewhere else minus the .git stuff.
-function gitexport(){
-	mkdir -p "$1"
-	git archive "$(git rev-parse --abbrev-ref HEAD)" | tar -x -C "$1"
+# Export the current branch of this repo to a directory, without .git
+gitexport() {
+  mkdir -p "$1" && git archive HEAD | tar -x -C "$1"
 }
 
 # All the dig info
-function digga() {
-	dig +nocmd "$1" any +multiline +noall +answer
+digga() {
+  dig +nocmd "$1" any +multiline +noall +answer
 }
 
-# change the version of java being used on the fly
-function setjdk() {
-  export JAVA_HOME
-	JAVA_HOME=$(/usr/libexec/java_home -v "$1")
+# Change the Java version for this shell, e.g. `setjdk 17`
+setjdk() {
+  local home
+  home="$(/usr/libexec/java_home -v "$1")" || return
+  export JAVA_HOME="$home"
 }
 
-function update() {
-	sudo softwareupdate -i -a
-
-	# Homebrew
-	brew update
-	brew upgrades
-	brew cleanup
-  brew prune
-	brew cask cleanup
-
-	# Ruby gems
-	gem cleanup
-	gem update
+# Update macOS and everything installed with Homebrew
+update() {
+  sudo softwareupdate --install --all
+  brew update && brew upgrade && brew autoremove && brew cleanup
 }
 
-function chef_json() {
-	chef exec ruby -e 'p ARGF.read' "$1"
+# Run a command with secrets from 1Password, e.g. `with_secrets aws terraform plan`.
+# Only that command can see them. ~/.config/secrets/aws.env says which to load:
+#   AWS_SECRET_ACCESS_KEY="op://Private/AWS/secret access key"
+with_secrets() {
+  local dir="$HOME/.config/secrets" name="${1:-}"
+
+  if [ $# -lt 2 ]; then
+    echo "usage: with_secrets <name> <command> [arguments]" >&2
+    echo "names: $(_secret_names | tr '\n' ' ')" >&2
+    return 2
+  fi
+  if [ ! -r "$dir/$name.env" ]; then
+    echo "with_secrets: $dir/$name.env does not exist" >&2
+    return 1
+  fi
+
+  shift
+  op run --env-file="$dir/$name.env" -- "$@"
 }
 
-function cleanup_berkshelf() {
-	rm -rf "$HOME/.berkshelf/cookbooks"
-	rm -rf "$HOME/.berkshelf/.cache"
+_secret_names() {
+  local file
+  for file in "$HOME"/.config/secrets/*.env; do
+    [ -e "$file" ] && basename "$file" .env
+  done
 }
 
-function terraform-chef-destroy() {
-	grep '"name":' "terraform.tfstate" | awk '{print $2}' | sort | uniq | xargs -I {} sh -c "knife node delete -y {}; knife client delete -y {} || true"
-	terraform destroy
+# Complete the name first, then the command and its arguments
+_with_secrets() {
+  if [ "$COMP_CWORD" -eq 1 ]; then
+    mapfile -t COMPREPLY < <(compgen -W "$(_secret_names)" -- "$2")
+  else
+    mapfile -t COMPREPLY < <(compgen -c -- "$2")
+  fi
 }
-
-function berksderp() {
-	vagrant destroy -f
-	rm Berksfile.lock
-	rm -rf .vagrant/
-	cleanup_berkshelf
-}
-
-function vagrant-global-destroy() {
-	vagrant global-status | awk '/running/{print $1}' | xargs -n 1 -- vagrant destroy -f
-	cleanup_berkshelf
-	vagrant global-status --prune
-}
-
-function vagrant-rage() {
-	berksderp
-	vagrant up
-}
+complete -o default -F _with_secrets with_secrets

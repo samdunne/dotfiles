@@ -1,12 +1,53 @@
-#!/usr/bin/env ruby
-require 'gitlab'
-require 'git'
-require 'fileutils'
+#!/usr/bin/env bash
+set -euo pipefail
 
-FileUtils.mkdir_p "#{ENV['HOME']}/code/samdunne/gitlabs"
+if ! command -v jq >/dev/null 2>&1; then
+  echo "jq is required. Install it with Homebrew." >&2
+  exit 1
+fi
 
-gitlab = Gitlab.client(endpoint: ENV['gitlab_endpoint'], private_token: ENV['gitlab_private_token'], httparty: { verify: false })
+if [ -z "${gitlab_endpoint:-}" ] || [ -z "${gitlab_private_token:-}" ]; then
+  echo "Set gitlab_endpoint and gitlab_private_token before running this script." >&2
+  exit 1
+fi
 
-gitlab.projects(per_page: 400).each do |project|
-  Git.clone(project.ssh_url_to_repo, "exported_repos/#{project.name}")
-end
+endpoint="${gitlab_endpoint%/}"
+if [[ "$endpoint" == */api/* ]]; then
+  api_base="$endpoint"
+else
+  api_base="$endpoint/api/v4"
+fi
+
+clone_root="${1:-$HOME/code/samdunne/gitlabs/exported_repos}"
+mkdir -p "$clone_root"
+
+page=1
+per_page=100
+
+while true; do
+  response="$(curl -fsSL \
+    --header "PRIVATE-TOKEN: $gitlab_private_token" \
+    "$api_base/projects?membership=true&per_page=$per_page&page=$page")"
+
+  count="$(printf '%s' "$response" | jq 'length')"
+  if [ "$count" -eq 0 ]; then
+    break
+  fi
+
+  while IFS= read -r repo; do
+    [ -n "$repo" ] || continue
+
+    name="$(basename "$repo" .git)"
+    target="$clone_root/$name"
+
+    if [ -d "$target/.git" ]; then
+      echo "[skip] $name already cloned"
+      continue
+    fi
+
+    echo "[clone] $repo"
+    git clone "$repo" "$target"
+  done < <(printf '%s' "$response" | jq -r '.[].ssh_url_to_repo')
+
+  page=$((page + 1))
+done

@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
-# brew
-export PATH="$HOME/.homebrew/bin:$HOME/.homebrew/sbin:$PATH"
 
-# gnu
-# shellcheck disable=SC2155
-export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+# Put a directory at the front of PATH, if it exists and is not there already.
+_path_prepend() {
+  [ -d "$1" ] || return 0
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
+  esac
+}
 
-# java
-export JAVA_HOME
-JAVA_HOME="$(/usr/libexec/java_home -v 1.8)"
-
-# VMWare Fusion CLI Tools
-export PATH="/Applications/VMware\ Fusion.app/Contents/Library:$PATH"
-
-# Go
 export GOPATH="$HOME/code/samdunne/go"
-export GOROOT
-GOROOT="$(brew --prefix go)/libexec"
-export PATH="$GOPATH/bin:$GOROOT/bin:$PATH"
 
-# ChefDK
-export PATH="/opt/chefdk/bin:$PATH"
+# Later entries win.
+_path_prepend "$HOME/.docker/bin"
+_path_prepend "$HOME/.opencode/bin"
+_path_prepend "$HOME/.cargo/bin"
+_path_prepend "$GOPATH/bin"
+_path_prepend "$HOME/.bin"
+_path_prepend "$HOME/.local/bin"
+export PATH
+unset -f _path_prepend
+
+# Use the newest installed JDK. `setjdk 1.8` switches for the current shell.
+if JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null)"; then
+  export JAVA_HOME
+else
+  unset JAVA_HOME
+fi

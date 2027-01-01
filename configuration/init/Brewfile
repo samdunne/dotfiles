@@ -1,81 +1,59 @@
-cask_args appdir: '~/Applications'
-tap 'caskroom/cask'
-tap 'caskroom/versions'
-tap 'homebrew/brewdler'
-tap 'homebrew/bundle'
-tap 'homebrew/core'
-tap 'homebrew/versions'
-tap 'homebrew/x11'
-tap 'homebrew/completions'
-cask 'java'
-cask 'xquartz'
-brew 'readline'
+# What a new Mac needs. Check this Mac against it with:
+#   brew bundle check --verbose --file=configuration/init/Brewfile
+
+# Apps installed by hand can't be adopted by Homebrew, so skip those.
+def app(token, name)
+  cask token unless ["/Applications", "#{Dir.home}/Applications"].any? { |dir| File.exist?("#{dir}/#{name}.app") }
+end
+
+# Shell and everyday tools
 brew 'bash'
-brew 'bash-completion'
-brew 'coreutils'
-brew 'libpng'
-brew 'freetype'
-brew 'fontconfig'
-brew 'gettext'
-brew 'libffi'
-brew 'libgpg-error'
-brew 'findutils'
-brew 'gcc'
-brew 'gdbm'
-brew 'git'
-brew 'jpeg'
-brew 'libtiff'
-brew 'gist'
-brew 'git-extras'
-brew 'gnu-sed'
-brew 'pinentry'
-brew 'gpg-agent'
-brew 'gnupg2'
-brew 'go'
-brew 'jq'
-brew 'keybase'
-brew 'openssl'
-brew 'sqlite'
-brew 'python'
-brew 'maven'
-brew 'moreutils'
+brew 'bash-completion@2'
+brew 'bat'
+brew 'ffmpeg'
+brew 'fzf'
+brew 'gh'
+brew 'git-delta'
+brew 'git-lfs'
+brew 'gnupg'
 brew 'nmap'
-brew 'node'
-brew 'nvm'
 brew 'pinentry-mac'
-brew 'pyenv'
-brew 'pyenv-virtualenvwrapper'
-brew 'postgresql', restart_service: true
-brew 'redis', restart_service: true
-brew 'solr', restart_service: true
+brew 'ripgrep'
+brew 'rsync'
 brew 'shellcheck'
-brew 'ssh-copy-id'
-brew 'vim', args: ['override-system-vi']
-brew 'wget', args: ['with-iri']
-cask '1password'
-cask 'caffeine'
-cask 'charles'
-cask 'chefdk'
-cask 'evernote'
-cask 'google-chrome'
-cask 'gpgtools'
-cask 'iterm2'
-cask 'java7'
-cask 'little-snitch'
-cask 'slack'
-cask 'spotify'
-cask 'sublime-text'
-cask 'the-unarchiver'
-cask 'vagrant'
-cask 'virtualbox'
-cask 'viscosity'
-cask 'vlc'
-cask 'vmware-fusion'
-cask 'whatsapp'
-cask 'wireshark'
-mas 'Numbers', id: 409203825
-mas 'BetterSnapTool', id: 417375580
-mas 'Apple Configurator 2', id: 1037126344
-mas 'Pages', id: 409201541
-mas 'Keynote', id: 409183694
-mas 'Twitter', id: 409789998
+brew 'zoxide'
+
+# Languages
+brew 'cmake'
+brew 'go'
+brew 'node'
+brew 'pipx'
+brew 'rbenv'
+brew 'rust'
+brew 'uv'
+cask 'temurin@17'
+
+# Hardware, Android and network tinkering
+brew 'apktool'
+brew 'blisp'
+brew 'cloudflared'
+brew 'esptool'
+brew 'jadx'
+brew 'rtl_433'
+cask 'android-commandlinetools'
+cask 'android-platform-tools'
+cask 'mitmproxy'
+
+# Apps
+app '1password', '1Password'
+app 'claude', 'Claude'
+app 'docker-desktop', 'Docker'
+app 'fastmail', 'Fastmail'
+app 'ghostty', 'Ghostty'
+app 'google-chrome', 'Google Chrome'
+app 'home-assistant', 'Home Assistant'
+app 'telegram', 'Telegram'
+app 'visual-studio-code', 'Visual Studio Code'
+app 'vlc', 'VLC'
+app 'whatsapp', 'WhatsApp'
+cask '1password-cli' unless File.exist?('/usr/local/bin/op')

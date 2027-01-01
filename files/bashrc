@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 
+# Use the same setup as login shells. ~/.bash_profile stops early if the shell
+# isn't interactive, so commands run over ssh only get PATH and the exports.
 # shellcheck source=/dev/null
-[ -n "$PS1" ] && source ~/.bash_profile;
+source ~/.bash_profile

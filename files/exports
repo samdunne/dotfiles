@@ -1,59 +1,43 @@
 #!/usr/bin/env bash
 
-# Make vim the default editor
-# use vim as the visual editor
+# This file is public. Secrets belong in 1Password: see `with_secrets`.
+
 export VISUAL=vim
-export EDITOR=$VISUAL
+export EDITOR="$VISUAL"
 
-# Set the LOG_LEVEL to something sane
-export LOG_LEVEL=3
+export LANG="en_US.UTF-8"
+export LC_ALL="en_US.UTF-8"
 
-# Don’t clear the screen after quitting a manual page
+# Don't clear the screen after quitting a manual page
 export MANPAGER="less -X"
 
-# enable colored output from ls, etc
+# Colour output from ls and friends
 export CLICOLOR=1
 
-# Larger bash history (allow 32³ entries; default is 500)
+# Large, timestamped history. Commands starting with a space are not saved,
+# which is useful when one contains a secret.
 export HISTSIZE=32768
-export HISTFILESIZE=$HISTSIZE
-export HISTCONTROL=ignoredups
+export HISTFILESIZE="$HISTSIZE"
+export HISTCONTROL=ignoreboth
+export HISTTIMEFORMAT='%F %T '
+export HISTIGNORE="pwd:exit:date:* --help"
 
-# timestamps for bash history. www.debian-administration.org/users/rossen/weblog/1
-# saved for later analysis
-HISTTIMEFORMAT='%F %T '
-export HISTTIMEFORMAT
+# Share history between open shells. Guarded so re-sourcing doesn't stack it.
+if [[ "${PROMPT_COMMAND:-}" != *"history -a"* ]]; then
+  PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -c; history -r"
+fi
 
-# Make some commands not show up in history
-export HISTIGNORE="pwd;exit:date:* --help"
-
-# After each command, append to the history file and reread it.
-export PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -c; history -r";
-
-# Homebrew settings
-export HOMEBREW_CASK_OPTS="--appdir=~/Applications"
 export HOMEBREW_NO_ANALYTICS=1
 export HOMEBREW_NO_INSECURE_REDIRECT=1
 
-# Prefer US English and use UTF-8
-export LANG="en_US.UTF-8";
-export LC_ALL="en_US.UTF-8";
-
-# Highlight section titles in manual pages
-# shellcheck disable=SC2154
-export LESS_TERMCAP_md="${yellow}";
-
-# VMWare Fusion as default Vagrant provider
-export VAGRANT_DEFAULT_PROVIDER="vmware_fusion"
-
-# Python
+# The prompt doesn't show virtualenvs, so stop them editing it
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
-# Git export
-export GIT_SSH_COMMAND="cat ~/.ssh/config* > ~/.ssh/compilation && ssh -F ~/.ssh/compilation"
-
-# Docker
 export DOCKER_REPO_PREFIX=samdunne
 
-# RVM
-export PATH="$PATH:$HOME/.rvm/bin"
+# fzf: include hidden files, but skip .git and anything in .gitignore
+if command -v rg >/dev/null 2>&1; then
+  export FZF_DEFAULT_COMMAND="rg --files --hidden --glob '!.git'"
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border"

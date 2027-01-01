@@ -3,70 +3,36 @@
 # Shell prompt based on the Solarized Dark theme.
 # Screenshot: http://i.imgur.com/EkEtphC.png
 # Heavily inspired by @necolas’s prompt: https://github.com/necolas/dotfiles
-# iTerm → Profiles → Text → use 13pt Monaco with 1.1 vertical spacing.
-
-if [[ $COLORTERM = gnome-* && $TERM = xterm ]] && infocmp gnome-256color >/dev/null 2>&1; then
-  export TERM='gnome-256color';
-elif infocmp xterm-256color >/dev/null 2>&1; then
-  export TERM='xterm-256color';
-fi;
+# Colours and font come from ~/.config/ghostty/config.
 
 prompt_git() {
-  local s='';
-  local branchName='';
+  local line branch='' oid='' flags='' staged='' unstaged='' untracked='' stashed=''
 
-  # Check if the current directory is in a Git repository.
-  # shellcheck disable=SC2091
-  if [ "$(git rev-parse --is-inside-work-tree &>/dev/null; echo "${?}")" == '0' ]; then
+  # One git call covers the branch, staged, unstaged, untracked and stash state.
+  while IFS= read -r line; do
+    case "$line" in
+      '# branch.oid '*) oid="${line#\# branch.oid }" ;;
+      '# branch.head '*) branch="${line#\# branch.head }" ;;
+      '# stash '*) stashed='$' ;;
+      '1 '* | '2 '*)
+        [ "${line:2:1}" != '.' ] && staged='+'
+        [ "${line:3:1}" != '.' ] && unstaged='!'
+        ;;
+      'u '*) unstaged='!' ;;
+      '? '*) untracked='?' ;;
+    esac
+  done < <(git status --porcelain=v2 --branch --show-stash --ignore-submodules 2>/dev/null)
 
-    # check if the current directory is in .git before running git checks
-    if [ "$(git rev-parse --is-inside-git-dir 2> /dev/null)" == 'false' ]; then
+  [ -n "$branch" ] || return 0
+  [ "$branch" = '(detached)' ] && branch="${oid:0:7}"
 
-      # Ensure the index is up to date.
-      git update-index --really-refresh -q &>/dev/null;
-
-      # Check for uncommitted changes in the index.
-      # shellcheck disable=SC2091
-      if ! $(git diff --quiet --ignore-submodules --cached); then
-        s+='+';
-      fi;
-
-      # Check for unstaged changes.
-      # shellcheck disable=SC2091
-      if ! $(git diff-files --quiet --ignore-submodules --); then
-        s+='!';
-      fi;
-
-      # Check for untracked files.
-      if [ -n "$(git ls-files --others --exclude-standard)" ]; then
-        s+='?';
-      fi;
-
-      # Check for stashed files.
-      # shellcheck disable=SC2091
-      if $(git rev-parse --verify refs/stash &>/dev/null); then
-        s+='$';
-      fi;
-
-    fi;
-
-    # Get the short symbolic ref.
-    # If HEAD isn’t a symbolic ref, get the short SHA for the latest commit
-    # Otherwise, just give up.
-    branchName="$(git symbolic-ref --quiet --short HEAD 2> /dev/null || \
-      git rev-parse --short HEAD 2> /dev/null || \
-      echo '(unknown)')";
-
-    [ -n "${s}" ] && s=" [${s}]";
-
-    echo -e "${1}${branchName}${blue}${s}";
-  else
-    return;
-  fi;
+  flags="$staged$unstaged$untracked$stashed"
+  echo -en "$1"
+  printf '%s' "$branch"
+  echo -en "${blue}${flags:+ [$flags]}"
 }
 
 if tput setaf 1 &> /dev/null; then
-  tput sgr0; # reset colors
   bold=$(tput bold);
   reset=$(tput sgr0);
   # Solarized colors, taken from http://git.io/solarized-colors.
@@ -126,3 +92,6 @@ export PS1;
 
 PS2="\[${yellow}\]→ \[${reset}\]";
 export PS2;
+
+# Highlight section titles in manual pages
+export LESS_TERMCAP_md="${yellow}";

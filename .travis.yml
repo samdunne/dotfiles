@@ -1,8 +1,0 @@
-addons:
-  apt:
-    packages: [shellcheck]
-    sources: [debian-sid]
-language: generic
-matrix: {fast_finish: true}
-script: [./test.sh]
-sudo: false

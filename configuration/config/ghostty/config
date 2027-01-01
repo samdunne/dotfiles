@@ -1,0 +1,9 @@
+# Ghostty configuration managed by dotfiles.
+# See: https://ghostty.org/docs/config/reference
+
+# Keep terminal colors aligned with the shell prompt palette.
+theme = iTerm2 Solarized Dark
+
+# Remote machines don't know the xterm-ghostty terminal type, so ssh falls back
+# to xterm-256color.
+shell-integration-features = ssh-env

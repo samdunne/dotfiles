@@ -15,7 +15,8 @@ fail() {
 
 scripts=()
 while IFS= read -r -d '' file; do
-  if head -n 1 "$file" | grep -qE '^#!.*(ba)?sh$'; then
+  IFS= read -r first_line < "$file" || true
+  if [[ "$first_line" =~ ^#!.*sh$ ]]; then
     scripts+=("$file")
   fi
 done < <(find . -type f -not -path './.git/*' -print0)

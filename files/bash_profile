@@ -24,6 +24,10 @@ for file in ~/.{bash_prompt,aliases,functions}; do
 done
 unset file
 
+# History can contain secrets, so only this account may read it. Bash creates the
+# file that way, but doesn't tighten an existing one.
+[ -O "$HISTFILE" ] && chmod 600 "$HISTFILE"
+
 shopt -s nocaseglob   # Case-insensitive globbing
 shopt -s histappend   # Append to the history file rather than overwriting it
 shopt -s cdspell      # Autocorrect typos in `cd` paths

@@ -51,6 +51,13 @@ for args in -lic -ic -lc; do
 done
 echo "ok: bash starts cleanly"
 
+touch "$home/.bash_history"
+chmod 644 "$home/.bash_history"
+env -i HOME="$home" TERM=xterm-256color PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+  "$bash_bin" -ic true >/dev/null 2>&1 </dev/null
+[ "$(stat -f %Lp "$home/.bash_history")" = 600 ] || fail "other accounts can read the shell history"
+echo "ok: shell history is private"
+
 # A stand-in for 1Password's op, which prints what it was asked to run
 mkdir -p "$home/stub" "$home/.config/secrets"
 printf '#!/bin/sh\nprintf "[%%s]" "$@"\n' > "$home/stub/op"

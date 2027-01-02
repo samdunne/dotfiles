@@ -1,4 +1,5 @@
-# What a new Mac needs. Check this Mac against it with:
+# What every Mac needs, at home or at work. Brewfile.personal adds the rest.
+# Check this Mac against it with:
 #   brew bundle check --verbose --file=configuration/init/Brewfile
 
 # Apps installed by hand can't be adopted by Homebrew, so skip those.
@@ -16,7 +17,6 @@ brew 'gh'
 brew 'git-delta'
 brew 'git-lfs'
 brew 'gnupg'
-brew 'nmap'
 brew 'pinentry-mac'
 brew 'ripgrep'
 brew 'rsync'
@@ -33,27 +33,11 @@ brew 'rust'
 brew 'uv'
 cask 'temurin@17'
 
-# Hardware, Android and network tinkering
-brew 'apktool'
-brew 'blisp'
-brew 'cloudflared'
-brew 'esptool'
-brew 'jadx'
-brew 'rtl_433'
-cask 'android-commandlinetools'
-cask 'android-platform-tools'
-cask 'mitmproxy'
-
 # Apps
 app '1password', '1Password'
 app 'claude', 'Claude'
 app 'docker-desktop', 'Docker'
-app 'fastmail', 'Fastmail'
 app 'ghostty', 'Ghostty'
 app 'google-chrome', 'Google Chrome'
-app 'home-assistant', 'Home Assistant'
-app 'telegram', 'Telegram'
 app 'visual-studio-code', 'Visual Studio Code'
-app 'vlc', 'VLC'
-app 'whatsapp', 'WhatsApp'
 cask '1password-cli' unless File.exist?('/usr/local/bin/op')

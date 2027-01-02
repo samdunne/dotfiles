@@ -1,0 +1,28 @@
+# Extras for a personal Mac, on top of the Brewfile. Leave these off a work
+# laptop: some are private apps, and security software may flag the network and
+# reverse engineering tools. Check this Mac against it with:
+#   brew bundle check --verbose --file=configuration/init/Brewfile.personal
+
+# Apps installed by hand can't be adopted by Homebrew, so skip those.
+def app(token, name)
+  cask token unless ["/Applications", "#{Dir.home}/Applications"].any? { |dir| File.exist?("#{dir}/#{name}.app") }
+end
+
+# Hardware, Android and network tinkering
+brew 'apktool'
+brew 'blisp'
+brew 'cloudflared'
+brew 'esptool'
+brew 'jadx'
+brew 'nmap'
+brew 'rtl_433'
+cask 'android-commandlinetools'
+cask 'android-platform-tools'
+cask 'mitmproxy'
+
+# Apps
+app 'fastmail', 'Fastmail'
+app 'home-assistant', 'Home Assistant'
+app 'telegram', 'Telegram'
+app 'vlc', 'VLC'
+app 'whatsapp', 'WhatsApp'

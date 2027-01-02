@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install Homebrew, everything in the Brewfile, and make its bash the login shell.
+# Install Homebrew, everything in the given Brewfiles, and make its bash the login shell.
 set -euo pipefail
 
-brewfile="${1:?usage: brew.sh <Brewfile>}"
+: "${1:?usage: brew.sh <Brewfile>...}"
 
 if [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ]; then
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -20,7 +20,9 @@ if brew list --formula --versions bash-completion >/dev/null; then
 fi
 
 brew update
-brew bundle --file="$brewfile"
+for brewfile in "$@"; do
+  brew bundle --file="$brewfile"
+done
 
 brew_bash="$(brew --prefix)/bin/bash"
 if ! grep -qxF "$brew_bash" /etc/shells; then
